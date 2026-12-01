@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using TMPro;
 using System.Collections.Generic;
@@ -13,6 +14,11 @@ public class SettingsMenu : MonoBehaviour
     [SerializeField] private Slider sensitivitySlider;
     [SerializeField] private Toggle fullscreenToggle;
     [SerializeField] private TMP_Dropdown graphicsQualityDropdown;
+
+    [Header("Quit")]
+    [SerializeField] private string mainMenuSceneName = "MainMenu";
+    // Hidden while on the main menu itself, since there's nothing to quit back to
+    [SerializeField] private GameObject quitButton;
 
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -39,6 +45,18 @@ public class SettingsMenu : MonoBehaviour
         fullscreenToggle.SetIsOnWithoutNotify(Screen.fullScreen);
         graphicsQualityDropdown.SetValueWithoutNotify(QualitySettings.GetQualityLevel());
 
+        if (quitButton != null)
+        {
+            quitButton.SetActive(SceneManager.GetActiveScene().name != mainMenuSceneName);
+        }
+    }
+
+    // Hook this up to the quit button's OnClick. Returns to the main menu rather than closing the
+    // application, since web builds can't close themselves and the main menu already has a Quit button.
+    public void QuitToMainMenu()
+    {
+        Time.timeScale = 1f; // the game is paused while this menu is open; don't carry that into the menu
+        SceneManager.LoadScene(mainMenuSceneName);
     }
 
 

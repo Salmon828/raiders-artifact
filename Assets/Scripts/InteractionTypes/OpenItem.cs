@@ -11,18 +11,15 @@ public class OpenItem : Interactable
     {
         if (isLocked)
         {
-            message = "Press E to open (Locked)";
-        }
-        else
-        {
-            message = "Press E to open";
+            message = "This door is locked...";
         }
     }
 
     public void Unlock()
     {
         isLocked = false;
-        message = "Press E to open";
+        transform.rotation = Quaternion.Euler(0, 90, 0);
+        message = "";
         if (unlockSound != null)
             unlockSound.Play();
     }
