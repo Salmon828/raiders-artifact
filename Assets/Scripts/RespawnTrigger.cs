@@ -9,6 +9,14 @@ public class RespawnTrigger : MonoBehaviour
     public Boss boss;
     public GameObject vaseInit;
 
+    [Header("Fade")]
+    public bool useFade = true;
+    public float fadeOutDuration = 0.3f;
+    public float holdDuration = 0.2f;
+    public float fadeInDuration = 0.5f;
+
+    private bool _respawning = false;
+
     private void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("canPickUp"))
@@ -21,21 +29,38 @@ public class RespawnTrigger : MonoBehaviour
         }
         else if (other.CompareTag("Player"))
         {
-            if (respawnPoint != null)
+            if (respawnPoint == null || _respawning) return;
+
+            if (useFade)
             {
-                CharacterController cc = other.GetComponent<CharacterController>();
-                cc.enabled = false;
-                other.transform.position = respawnPoint.position;
-                cc.enabled = true;
-                if (boss != null)
+                // Teleport once the screen is fully black, then fade back in
+                _respawning = true;
+                ScreenFader.Instance.FadeOutAndIn(fadeOutDuration, holdDuration, fadeInDuration, () =>
                 {
-                    boss.ResetPosition();
-                }
-                if (vaseInit != null)
-                {
-                    vaseInit.SetActive(true);
-                }
+                    Respawn(other);
+                    _respawning = false;
+                });
             }
+            else
+            {
+                Respawn(other);
+            }
+        }
+    }
+
+    private void Respawn(Collider player)
+    {
+        CharacterController cc = player.GetComponent<CharacterController>();
+        cc.enabled = false;
+        player.transform.position = respawnPoint.position;
+        cc.enabled = true;
+        if (boss != null)
+        {
+            boss.ResetPosition();
+        }
+        if (vaseInit != null)
+        {
+            vaseInit.SetActive(true);
         }
     }
 }

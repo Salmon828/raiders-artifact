@@ -19,16 +19,40 @@ public class PickUpScript : MonoBehaviour
     private float originalDrag; //stored drag value so we can restore it on drop
     private RigidbodyConstraints originalConstraints; //stored constraints so we can restore them on drop
 
+    [Header("Lost Item Recovery")]
+    //if a pickup-able object falls continuously for this long it's assumed lost (e.g. fell out of the level)
+    //and is returned to where it started. Vases are skipped since they have their own break/respawn logic.
+    public float lostFallTime = 4f;
+    public float lostFallSpeed = 2f; //downward speed above which an object counts as falling
+    private const float RecoveryCheckInterval = 0.25f;
+    private float recoveryTimer;
+    private readonly Dictionary<Rigidbody, TrackedItem> trackedItems = new Dictionary<Rigidbody, TrackedItem>();
+    private readonly List<Rigidbody> deadItems = new List<Rigidbody>();
+
+    private class TrackedItem
+    {
+        public Vector3 startPos;
+        public Quaternion startRot;
+        public float fallTime;
+    }
+
     //Reference to script which includes mouse movement of player (looking around)
     //we want to disable the player looking around when rotating the object
-    //example below 
+    //example below
     //MouseLookScript mouseLookScript;
     void Start()
     {
-
+        TrackNewItems();
     }
     void Update()
     {
+        recoveryTimer += Time.deltaTime;
+        if (recoveryTimer >= RecoveryCheckInterval)
+        {
+            RecoverLostItems(recoveryTimer);
+            recoveryTimer = 0f;
+        }
+
         if (IsPickUpPressed()) //change E to whichever key you want to press to pick up
         {
             if (heldObj == null) //if currently not holding anything
@@ -85,6 +109,9 @@ public class PickUpScript : MonoBehaviour
             heldObjRb.useGravity = false; //disable gravity so we don't have to fight it with force
             heldObjRb.linearDamping = holdDamping; //use drag to dampen oscillation while held
             heldObjRb.constraints = RigidbodyConstraints.FreezeRotation;
+            //small objects moving fast (held spring, throws) tunnel through walls with discrete collision.
+            //Left on after dropping so thrown objects stay solid too.
+            heldObjRb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             //make sure object doesnt collide with player, it can cause weird bugs
             Physics.IgnoreCollision(heldObj.GetComponent<Collider>(), player.GetComponent<Collider>(), true);
             heldObjRb.interpolation = RigidbodyInterpolation.Interpolate; // smooth out movement of held objects (prevent jittering)
@@ -193,17 +220,71 @@ public class PickUpScript : MonoBehaviour
     }
     void StopClipping() //function only called when dropping/throwing
     {
-        var clipRange = Vector3.Distance(heldObj.transform.position, transform.position); //distance from holdPos to the camera
-        //have to use RaycastAll as object blocks raycast in center screen
-        //RaycastAll returns array of all colliders hit within the cliprange
-        RaycastHit[] hits;
-        hits = Physics.RaycastAll(transform.position, transform.TransformDirection(Vector3.forward), clipRange);
-        //if the array length is greater than 1, meaning it has hit more than just the object we are carrying
-        if (hits.Length > 1)
+        //if anything solid sits between the camera and the held object (e.g. it's partly through a wall),
+        //pull the object back to just in front of that obstacle on the camera's side
+        Vector3 origin = transform.position;
+        Vector3 toObj = heldObj.transform.position - origin;
+        float dist = toObj.magnitude;
+        if (dist < 0.001f) return;
+        Vector3 dir = toObj / dist;
+
+        float closest = float.MaxValue;
+        Collider playerCol = player.GetComponent<Collider>();
+        foreach (RaycastHit hit in Physics.RaycastAll(origin, dir, dist, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
         {
-            //change object position to camera position 
-            heldObj.transform.position = transform.position + new Vector3(0f, -0.5f, 0f); //offset slightly downward to stop object dropping above player 
-            //if your player is small, change the -0.5f to a smaller number (in magnitude) ie: -0.1f
+            if (hit.transform.IsChildOf(heldObj.transform) || hit.collider == playerCol) continue;
+            closest = Mathf.Min(closest, hit.distance);
         }
+
+        if (closest < float.MaxValue)
+        {
+            const float wallPadding = 0.3f; //how far to keep the object off the obstacle
+            Vector3 safePos = origin + dir * Mathf.Max(0f, closest - wallPadding);
+            heldObjRb.position = safePos;
+            heldObj.transform.position = safePos;
+            heldObjRb.linearVelocity = Vector3.zero;
+        }
+    }
+
+    // ---- Lost item recovery ----
+
+    //records the starting spot of any pickup-able object we haven't seen yet (also catches respawned objects)
+    void TrackNewItems()
+    {
+        foreach (GameObject obj in GameObject.FindGameObjectsWithTag("canPickUp"))
+        {
+            if (!obj.TryGetComponent<Rigidbody>(out var rb) || trackedItems.ContainsKey(rb)) continue;
+            if (obj.GetComponent<BreakableVase>() != null) continue;
+            trackedItems[rb] = new TrackedItem { startPos = rb.position, startRot = rb.rotation };
+        }
+    }
+
+    void RecoverLostItems(float elapsed)
+    {
+        TrackNewItems();
+
+        foreach (var pair in trackedItems)
+        {
+            Rigidbody rb = pair.Key;
+            TrackedItem item = pair.Value;
+            if (rb == null) { deadItems.Add(rb); continue; } //destroyed (e.g. key used, potion thrown)
+
+            bool falling = !rb.isKinematic && rb.linearVelocity.y < -lostFallSpeed && rb.gameObject != heldObj;
+            item.fallTime = falling ? item.fallTime + elapsed : 0f;
+
+            if (item.fallTime >= lostFallTime)
+            {
+                item.fallTime = 0f;
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+                rb.position = item.startPos;
+                rb.rotation = item.startRot;
+                rb.transform.SetPositionAndRotation(item.startPos, item.startRot);
+                Debug.Log($"PickUpScript: {rb.name} fell out of the level, returned to its starting position.");
+            }
+        }
+
+        foreach (Rigidbody rb in deadItems) trackedItems.Remove(rb);
+        deadItems.Clear();
     }
 }

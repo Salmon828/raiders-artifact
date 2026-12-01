@@ -40,7 +40,9 @@ public class InteractionPrompt : MonoBehaviour
         {
             interactable = null;
         }
-        if (interactable == previousInteractable)
+        // Compare references directly: Unity's == treats a destroyed object (e.g. a potion that just
+        // broke) as equal to null, which would skip hiding the prompt and leave it stuck on screen
+        if (ReferenceEquals(interactable, previousInteractable))
             return;
 
         previousInteractable = interactable;
