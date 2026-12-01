@@ -29,7 +29,6 @@ public class GlowLight : MonoBehaviour
 
         _light = obj.AddComponent<Light>();
         _light.type = LightType.Point;
-        _light.lightmapBakeType = LightmapBakeType.Realtime;
         _light.color = color;
         _light.intensity = intensity;
         _light.range = range;

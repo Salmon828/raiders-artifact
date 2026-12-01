@@ -1517,7 +1517,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 878c4ccc9582e0940aa172f212c32eaa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OpenItem
-  customMessage: 
+  customMessage: Press E to Open
   isLocked: 0
   unlockSound: {fileID: 0}
 --- !u!114 &26537099
@@ -7981,7 +7981,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 878c4ccc9582e0940aa172f212c32eaa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OpenItem
-  customMessage: 
+  customMessage: Press E to Open
   isLocked: 0
   unlockSound: {fileID: 0}
 --- !u!114 &199167633
@@ -36521,7 +36521,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 878c4ccc9582e0940aa172f212c32eaa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OpenItem
-  customMessage: 
+  customMessage: Press E to Open
   isLocked: 0
   unlockSound: {fileID: 0}
 --- !u!114 &835721592
@@ -39859,7 +39859,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 878c4ccc9582e0940aa172f212c32eaa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OpenItem
-  customMessage: 
+  customMessage: Press E to Open
   isLocked: 0
   unlockSound: {fileID: 0}
 --- !u!114 &916136533
@@ -50801,7 +50801,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 878c4ccc9582e0940aa172f212c32eaa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OpenItem
-  customMessage: 
+  customMessage: Press E to Open
   isLocked: 0
   unlockSound: {fileID: 0}
 --- !u!114 &1056176138
@@ -57341,7 +57341,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 878c4ccc9582e0940aa172f212c32eaa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OpenItem
-  customMessage: 
+  customMessage: Press E to Open
   isLocked: 0
   unlockSound: {fileID: 0}
 --- !u!114 &1210265434
