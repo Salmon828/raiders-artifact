@@ -1473,7 +1473,8 @@ MonoBehaviour:
   playerCameraTransform: {fileID: 1645033492}
   interactRange: 4
   noteUI: {fileID: 531665363}
-  noteSprite: {fileID: 21300000, guid: fa882523c1eed6e418c2482bea0e9dff, type: 3}
+  noteSprite: {fileID: 21300000, guid: 69690b2fd8efae04bbba5a0f0b2155d3, type: 3}
+  photoPuzzleManager: {fileID: 1588099279}
 --- !u!54 &26537091
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -7909,7 +7910,8 @@ MonoBehaviour:
   playerCameraTransform: {fileID: 1645033492}
   interactRange: 4
   noteUI: {fileID: 531665363}
-  noteSprite: {fileID: 21300000, guid: 15e5cb662ac7bb74091c692c1c3e3a1a, type: 3}
+  noteSprite: {fileID: 21300000, guid: f336ff8662265984c84d81700dbf1070, type: 3}
+  photoPuzzleManager: {fileID: 1588099279}
 --- !u!54 &199167625
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -8981,7 +8983,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 8.2998, y: 7.4993}
-  m_SizeDelta: {x: 541.2793, y: 294.982}
+  m_SizeDelta: {x: 295, y: 295}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &225931901
 MonoBehaviour:
@@ -23130,6 +23132,11 @@ Transform:
   m_Children: []
   m_Father: {fileID: 793304576}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -180}
+--- !u!1 &528442351 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6098996794725213001, guid: 6353832c19eb9674b8143b16ab17c820, type: 3}
+  m_PrefabInstance: {fileID: 835721589}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &531665358
 GameObject:
   m_ObjectHideFlags: 0
@@ -23145,7 +23152,7 @@ GameObject:
   - component: {fileID: 531665363}
   - component: {fileID: 531665364}
   m_Layer: 5
-  m_Name: Canvas
+  m_Name: BookCanvas
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -28262,7 +28269,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -18.67}
+  m_AnchoredPosition: {x: 0, y: -18.670044}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &649355713
@@ -33278,7 +33285,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &752232522
 Transform:
   m_ObjectHideFlags: 0
@@ -36415,16 +36422,62 @@ PrefabInstance:
       propertyPath: m_Name
       value: Book_Open (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 6098996794725213001, guid: 6353832c19eb9674b8143b16ab17c820, type: 3}
+      propertyPath: m_Layer
+      value: 9
+      objectReference: {fileID: 0}
+    - target: {fileID: 6098996794725213001, guid: 6353832c19eb9674b8143b16ab17c820, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6098996794725213001, guid: 6353832c19eb9674b8143b16ab17c820, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 835721592}
+    - targetCorrespondingSourceObject: {fileID: 6098996794725213001, guid: 6353832c19eb9674b8143b16ab17c820, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 835721591}
   m_SourcePrefab: {fileID: 100100000, guid: 6353832c19eb9674b8143b16ab17c820, type: 3}
 --- !u!4 &835721590 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 6098996794724728681, guid: 6353832c19eb9674b8143b16ab17c820, type: 3}
   m_PrefabInstance: {fileID: 835721589}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &835721591
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 528442351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 878c4ccc9582e0940aa172f212c32eaa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OpenItem
+  customMessage: 
+  isLocked: 0
+  unlockSound: {fileID: 0}
+--- !u!114 &835721592
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 528442351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c560db59e427b864ebda195fd5920c2d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NoteInteractable
+  playerCameraTransform: {fileID: 1645033492}
+  interactRange: 4
+  noteUI: {fileID: 531665363}
+  noteSprite: {fileID: 21300000, guid: 3ba83d4f1cf7e604396b315612c81ab5, type: 3}
+  photoPuzzleManager: {fileID: 1588099279}
 --- !u!1001 &837583008
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -39702,7 +39755,8 @@ MonoBehaviour:
   playerCameraTransform: {fileID: 1645033492}
   interactRange: 4
   noteUI: {fileID: 531665363}
-  noteSprite: {fileID: 21300000, guid: 2f1c4579b1fd84c46906064fcc14fda9, type: 3}
+  noteSprite: {fileID: 21300000, guid: 607a432a5801446499f9efdbdee06e3a, type: 3}
+  photoPuzzleManager: {fileID: 1588099279}
 --- !u!114 &916136529
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -50616,7 +50670,8 @@ MonoBehaviour:
   playerCameraTransform: {fileID: 1645033492}
   interactRange: 4
   noteUI: {fileID: 531665363}
-  noteSprite: {fileID: 21300000, guid: 26f9d36cc3350164883e1249f88b0661, type: 3}
+  noteSprite: {fileID: 21300000, guid: 2928f99d10fd478499a41fd1e682f5e9, type: 3}
+  photoPuzzleManager: {fileID: 1588099279}
 --- !u!114 &1056176134
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -56015,15 +56070,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8997996947095583982, guid: c5efc39a8aaf6e64ea40e9ad573e9b47, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 12.56
+      value: 0.006
       objectReference: {fileID: 0}
     - target: {fileID: 8997996947095583982, guid: c5efc39a8aaf6e64ea40e9ad573e9b47, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -3.344
+      value: 0.49
       objectReference: {fileID: 0}
     - target: {fileID: 8997996947095583982, guid: c5efc39a8aaf6e64ea40e9ad573e9b47, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 60.14
+      value: -1.747
       objectReference: {fileID: 0}
     - target: {fileID: 8997996947095583982, guid: c5efc39a8aaf6e64ea40e9ad573e9b47, type: 3}
       propertyPath: m_LocalRotation.w
@@ -57097,7 +57152,8 @@ MonoBehaviour:
   playerCameraTransform: {fileID: 1645033492}
   interactRange: 4
   noteUI: {fileID: 531665363}
-  noteSprite: {fileID: 21300000, guid: 6f533a336c6467e468ee86dc0adba33c, type: 3}
+  noteSprite: {fileID: 21300000, guid: 994b7c18825258b4b93e31c152486c28, type: 3}
+  photoPuzzleManager: {fileID: 1588099279}
 --- !u!114 &1210265429
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -58656,31 +58712,31 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9005220659476430818, guid: 2d3a85ecde41a8246a79669975912b74, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 11.037571
+      value: 0.006
       objectReference: {fileID: 0}
     - target: {fileID: 9005220659476430818, guid: 2d3a85ecde41a8246a79669975912b74, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -3.1809888
+      value: 1.865
       objectReference: {fileID: 0}
     - target: {fileID: 9005220659476430818, guid: 2d3a85ecde41a8246a79669975912b74, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 63.142536
+      value: -1.747
       objectReference: {fileID: 0}
     - target: {fileID: 9005220659476430818, guid: 2d3a85ecde41a8246a79669975912b74, type: 3}
       propertyPath: m_LocalRotation.w
-      value: -0.68821657
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 9005220659476430818, guid: 2d3a85ecde41a8246a79669975912b74, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0.16570804
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9005220659476430818, guid: 2d3a85ecde41a8246a79669975912b74, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.6862024
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9005220659476430818, guid: 2d3a85ecde41a8246a79669975912b74, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0.16740718
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9005220659476430818, guid: 2d3a85ecde41a8246a79669975912b74, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -58700,7 +58756,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9005220659476430821, guid: 2d3a85ecde41a8246a79669975912b74, type: 3}
       propertyPath: field of view
-      value: 60.000004
+      value: 40
       objectReference: {fileID: 0}
     - target: {fileID: 9005220659476430821, guid: 2d3a85ecde41a8246a79669975912b74, type: 3}
       propertyPath: far clip plane
@@ -77098,6 +77154,7 @@ MonoBehaviour:
   gridColumns: 3
   allowSolutionTranslation: 1
   scrambleOnStart: 1
+  requireNotesToBeViewed: 1
   pieces:
   - label: Top Left
     sprite: {fileID: 21300000, guid: 2928f99d10fd478499a41fd1e682f5e9, type: 3}
@@ -89790,6 +89847,7 @@ MonoBehaviour:
   interactRange: 4
   noteUI: {fileID: 531665363}
   noteSprite: {fileID: 21300000, guid: 216f04ef876c86a419519eeaef102647, type: 3}
+  photoPuzzleManager: {fileID: 0}
 --- !u!1001 &1780255232
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -98391,15 +98449,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8762286023885395322, guid: 9c489a8547f4d9e4387da15a4ff82c81, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 12.56
+      value: 0.006
       objectReference: {fileID: 0}
     - target: {fileID: 8762286023885395322, guid: 9c489a8547f4d9e4387da15a4ff82c81, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -1.9690001
+      value: 1.865
       objectReference: {fileID: 0}
     - target: {fileID: 8762286023885395322, guid: 9c489a8547f4d9e4387da15a4ff82c81, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 60.14
+      value: -1.747
       objectReference: {fileID: 0}
     - target: {fileID: 8762286023885395322, guid: 9c489a8547f4d9e4387da15a4ff82c81, type: 3}
       propertyPath: m_LocalRotation.w

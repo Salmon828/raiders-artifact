@@ -40,6 +40,9 @@ public class PhotoPuzzleManager : MonoBehaviour
     [Tooltip("Randomly places and rotates the pieces at the start of the game.")]
     public bool scrambleOnStart = true;
 
+    [Tooltip("If true, each piece only appears on the board after its NoteInteractable is viewed.")]
+    public bool requireNotesToBeViewed = true;
+
     [Header("Puzzle Pieces (6 square images: 3 top, 3 bottom)")]
     public PieceDefinition[] pieces = new PieceDefinition[]
     {
@@ -81,7 +84,11 @@ public class PhotoPuzzleManager : MonoBehaviour
     public bool IsOpen { get; private set; }
     public bool CanInteract => IsOpen;
 
+    private readonly List<PieceDefinition> runtimePieces = new List<PieceDefinition>();
     private readonly List<PhotoPuzzleTile> tiles = new List<PhotoPuzzleTile>();
+    private readonly List<bool> unlockedFlags = new List<bool>();
+    private readonly List<InitialTileState> initialStates = new List<InitialTileState>();
+    private readonly HashSet<Sprite> unlockedSprites = new HashSet<Sprite>();
     private PhotoPuzzleTile selectedTile;
     private bool initialized;
 
@@ -91,8 +98,6 @@ public class PhotoPuzzleManager : MonoBehaviour
         public int col;
         public int rotationSteps;
     }
-
-    private InitialTileState[] initialStates;
 
     private void Awake()
     {
@@ -122,6 +127,17 @@ public class PhotoPuzzleManager : MonoBehaviour
     {
         if (initialized) return;
         initialized = true;
+
+        runtimePieces.Clear();
+        if (pieces != null)
+        {
+            for (int i = 0; i < pieces.Length; i++)
+            {
+                if (pieces[i] == null) continue;
+                if (requireNotesToBeViewed && pieces[i].sprite == null) continue;
+                runtimePieces.Add(pieces[i]);
+            }
+        }
 
         BuildOrBindSlots();
         BuildTiles();
@@ -223,21 +239,101 @@ public class PhotoPuzzleManager : MonoBehaviour
         RotateTile(selectedTile, -1);
     }
 
+    public void UnlockPiece(Sprite puzzleSprite)
+    {
+        if (puzzleSprite == null) return;
+
+        EnsureInitialized();
+        if (!unlockedSprites.Add(puzzleSprite)) return;
+
+        int index = -1;
+        for (int i = 0; i < runtimePieces.Count; i++)
+        {
+            if (runtimePieces[i].sprite == puzzleSprite && !unlockedFlags[i])
+            {
+                index = i;
+                break;
+            }
+        }
+
+        if (index < 0)
+        {
+            runtimePieces.Add(new PieceDefinition
+            {
+                label = puzzleSprite.name,
+                sprite = puzzleSprite
+            });
+            tiles.Add(CreateTile(runtimePieces.Count - 1));
+            unlockedFlags.Add(false);
+            initialStates.Add(new InitialTileState { row = -1, col = -1, rotationSteps = 0 });
+            index = tiles.Count - 1;
+        }
+
+        PhotoPuzzleSlot slot = null;
+        if (scrambleOnStart)
+        {
+            slot = FindRandomEmptySlot();
+        }
+        else
+        {
+            int targetRow = Mathf.Clamp(runtimePieces[index].startRow, 0, gridRows - 1);
+            int targetCol = Mathf.Clamp(runtimePieces[index].startCol, 0, gridColumns - 1);
+            slot = GetSlot(targetRow, targetCol);
+            if (slot == null || slot.Occupant != null)
+                slot = FindFirstEmptySlot();
+        }
+
+        if (slot == null)
+        {
+            Debug.LogWarning("PhotoPuzzleManager: No empty slot available for unlocked note sprite.", this);
+            return;
+        }
+
+        int rot = scrambleOnStart
+            ? UnityEngine.Random.Range(0, 4)
+            : NormalizeRotation(runtimePieces[index].startRotationSteps);
+
+        unlockedFlags[index] = true;
+        slot.Occupant = tiles[index];
+        tiles[index].gameObject.SetActive(true);
+        tiles[index].Initialize(this, index, runtimePieces[index].sprite, rot, slot);
+
+        if (scrambleOnStart && IsSolutionCorrect())
+        {
+            rot = (rot + 1) % 4;
+            tiles[index].SetRotationSteps(rot, instant: true);
+        }
+
+        initialStates[index] = new InitialTileState
+        {
+            row = slot.Row,
+            col = slot.Col,
+            rotationSteps = rot
+        };
+    }
+
     public void ResetPuzzle()
     {
         EnsureInitialized();
-        if (initialStates == null || initialStates.Length != tiles.Count) return;
+        if (initialStates.Count != tiles.Count) return;
 
         SelectTile(null);
         ClearSlotOccupancy();
 
         for (int i = 0; i < tiles.Count; i++)
         {
+            if (!unlockedFlags[i] || initialStates[i].row < 0)
+            {
+                tiles[i].gameObject.SetActive(false);
+                continue;
+            }
+
             InitialTileState state = initialStates[i];
             PhotoPuzzleSlot slot = GetSlot(state.row, state.col);
             if (slot == null) continue;
 
             slot.Occupant = tiles[i];
+            tiles[i].gameObject.SetActive(true);
             tiles[i].SetSlot(slot);
             tiles[i].SetRotationSteps(state.rotationSteps, instant: true);
         }
@@ -251,7 +347,7 @@ public class PhotoPuzzleManager : MonoBehaviour
 
     public bool IsSolutionCorrect()
     {
-        if (pieces == null || pieces.Length == 0 || tiles.Count != pieces.Length)
+        if (runtimePieces.Count == 0 || tiles.Count != runtimePieces.Count)
             return false;
 
         int minTargetRow = int.MaxValue;
@@ -259,12 +355,12 @@ public class PhotoPuzzleManager : MonoBehaviour
         int minTargetCol = int.MaxValue;
         int maxTargetCol = int.MinValue;
 
-        for (int i = 0; i < pieces.Length; i++)
+        for (int i = 0; i < runtimePieces.Count; i++)
         {
-            minTargetRow = Mathf.Min(minTargetRow, pieces[i].targetRow);
-            maxTargetRow = Mathf.Max(maxTargetRow, pieces[i].targetRow);
-            minTargetCol = Mathf.Min(minTargetCol, pieces[i].targetCol);
-            maxTargetCol = Mathf.Max(maxTargetCol, pieces[i].targetCol);
+            minTargetRow = Mathf.Min(minTargetRow, runtimePieces[i].targetRow);
+            maxTargetRow = Mathf.Max(maxTargetRow, runtimePieces[i].targetRow);
+            minTargetCol = Mathf.Min(minTargetCol, runtimePieces[i].targetCol);
+            maxTargetCol = Mathf.Max(maxTargetCol, runtimePieces[i].targetCol);
         }
 
         int minRowOffset = allowSolutionTranslation ? -minTargetRow : 0;
@@ -286,17 +382,19 @@ public class PhotoPuzzleManager : MonoBehaviour
 
     private bool MatchesWithOffset(int rowOffset, int colOffset)
     {
-        for (int i = 0; i < pieces.Length; i++)
+        for (int i = 0; i < runtimePieces.Count; i++)
         {
+            if (!unlockedFlags[i]) return false;
+
             PhotoPuzzleSlot currentSlot = tiles[i].CurrentSlot;
             if (currentSlot == null) return false;
 
-            int expectedRow = pieces[i].targetRow + rowOffset;
-            int expectedCol = pieces[i].targetCol + colOffset;
+            int expectedRow = runtimePieces[i].targetRow + rowOffset;
+            int expectedCol = runtimePieces[i].targetCol + colOffset;
             if (currentSlot.Row != expectedRow || currentSlot.Col != expectedCol)
                 return false;
 
-            int expectedRot = ((pieces[i].targetRotationSteps % 4) + 4) % 4;
+            int expectedRot = NormalizeRotation(runtimePieces[i].targetRotationSteps);
             if (tiles[i].RotationSteps != expectedRot)
                 return false;
         }
@@ -405,18 +503,19 @@ public class PhotoPuzzleManager : MonoBehaviour
     private void BuildTiles()
     {
         tiles.Clear();
-        if (pieces == null) return;
+        for (int i = 0; i < runtimePieces.Count; i++)
+            tiles.Add(CreateTile(i));
+    }
 
-        for (int i = 0; i < pieces.Length; i++)
-        {
-            PhotoPuzzleTile tile = tilePrefab != null
-                ? Instantiate(tilePrefab)
-                : CreateDefaultTile(i);
+    private PhotoPuzzleTile CreateTile(int index)
+    {
+        PhotoPuzzleTile tile = tilePrefab != null
+            ? Instantiate(tilePrefab)
+            : CreateDefaultTile(index);
 
-            tile.tilePadding = tilePadding;
-            tile.EnsureSelectionHighlight(selectionHighlightColor);
-            tiles.Add(tile);
-        }
+        tile.tilePadding = tilePadding;
+        tile.EnsureSelectionHighlight(selectionHighlightColor);
+        return tile;
     }
 
     private PhotoPuzzleTile CreateDefaultTile(int index)
@@ -427,11 +526,27 @@ public class PhotoPuzzleManager : MonoBehaviour
 
     private void ApplyInitialLayout()
     {
-        if (pieces == null || tiles.Count != pieces.Length || slots.Count < pieces.Length)
+        unlockedFlags.Clear();
+        initialStates.Clear();
+        unlockedSprites.Clear();
+        ClearSlotOccupancy();
+
+        if (tiles.Count != runtimePieces.Count || slots.Count < runtimePieces.Count)
             return;
 
-        initialStates = new InitialTileState[pieces.Length];
-        ClearSlotOccupancy();
+        if (requireNotesToBeViewed)
+        {
+            Transform container = GetDragLayer();
+            for (int i = 0; i < runtimePieces.Count; i++)
+            {
+                unlockedFlags.Add(false);
+                initialStates.Add(new InitialTileState { row = -1, col = -1, rotationSteps = 0 });
+                if (container != null)
+                    tiles[i].transform.SetParent(container, false);
+                tiles[i].gameObject.SetActive(false);
+            }
+            return;
+        }
 
         if (scrambleOnStart)
         {
@@ -442,52 +557,61 @@ public class PhotoPuzzleManager : MonoBehaviour
                 (shuffledSlots[i], shuffledSlots[j]) = (shuffledSlots[j], shuffledSlots[i]);
             }
 
-            for (int i = 0; i < pieces.Length; i++)
+            for (int i = 0; i < runtimePieces.Count; i++)
             {
                 PhotoPuzzleSlot slot = shuffledSlots[i];
                 int rot = UnityEngine.Random.Range(0, 4);
 
+                unlockedFlags.Add(true);
+                if (runtimePieces[i].sprite != null)
+                    unlockedSprites.Add(runtimePieces[i].sprite);
+
                 slot.Occupant = tiles[i];
-                tiles[i].Initialize(this, i, pieces[i].sprite, rot, slot);
+                tiles[i].gameObject.SetActive(true);
+                tiles[i].Initialize(this, i, runtimePieces[i].sprite, rot, slot);
+                initialStates.Add(new InitialTileState { row = slot.Row, col = slot.Col, rotationSteps = rot });
             }
 
             // Guarantee the puzzle never starts already solved.
             if (IsSolutionCorrect())
-                tiles[0].SetRotationSteps(tiles[0].RotationSteps + 1, instant: true);
-
-            for (int i = 0; i < pieces.Length; i++)
             {
-                initialStates[i] = new InitialTileState
+                int newRot = (tiles[0].RotationSteps + 1) % 4;
+                tiles[0].SetRotationSteps(newRot, instant: true);
+                initialStates[0] = new InitialTileState
                 {
-                    row = tiles[i].CurrentSlot.Row,
-                    col = tiles[i].CurrentSlot.Col,
-                    rotationSteps = tiles[i].RotationSteps
+                    row = tiles[0].CurrentSlot.Row,
+                    col = tiles[0].CurrentSlot.Col,
+                    rotationSteps = newRot
                 };
             }
         }
         else
         {
-            for (int i = 0; i < pieces.Length; i++)
+            for (int i = 0; i < runtimePieces.Count; i++)
             {
-                int row = Mathf.Clamp(pieces[i].startRow, 0, gridRows - 1);
-                int col = Mathf.Clamp(pieces[i].startCol, 0, gridColumns - 1);
+                int row = Mathf.Clamp(runtimePieces[i].startRow, 0, gridRows - 1);
+                int col = Mathf.Clamp(runtimePieces[i].startCol, 0, gridColumns - 1);
                 PhotoPuzzleSlot slot = GetSlot(row, col);
 
                 if (slot == null || slot.Occupant != null)
                     slot = FindFirstEmptySlot();
 
-                int rot = ((pieces[i].startRotationSteps % 4) + 4) % 4;
+                int rot = NormalizeRotation(runtimePieces[i].startRotationSteps);
+                unlockedFlags.Add(true);
+                if (runtimePieces[i].sprite != null)
+                    unlockedSprites.Add(runtimePieces[i].sprite);
+
                 if (slot != null)
                     slot.Occupant = tiles[i];
 
-                tiles[i].Initialize(this, i, pieces[i].sprite, rot, slot);
-
-                initialStates[i] = new InitialTileState
+                tiles[i].gameObject.SetActive(true);
+                tiles[i].Initialize(this, i, runtimePieces[i].sprite, rot, slot);
+                initialStates.Add(new InitialTileState
                 {
                     row = slot != null ? slot.Row : 0,
                     col = slot != null ? slot.Col : 0,
                     rotationSteps = rot
-                };
+                });
             }
         }
     }
@@ -507,6 +631,24 @@ public class PhotoPuzzleManager : MonoBehaviour
                 return slots[i];
         }
         return null;
+    }
+
+    private PhotoPuzzleSlot FindRandomEmptySlot()
+    {
+        List<PhotoPuzzleSlot> emptySlots = new List<PhotoPuzzleSlot>();
+        for (int i = 0; i < slots.Count; i++)
+        {
+            if (slots[i] != null && slots[i].Occupant == null)
+                emptySlots.Add(slots[i]);
+        }
+
+        if (emptySlots.Count == 0) return null;
+        return emptySlots[UnityEngine.Random.Range(0, emptySlots.Count)];
+    }
+
+    private static int NormalizeRotation(int steps)
+    {
+        return ((steps % 4) + 4) % 4;
     }
 
     private void ClearSlotOccupancy()
