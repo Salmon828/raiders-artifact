@@ -48,29 +48,22 @@ public class WinZone : MonoBehaviour
 
     private IEnumerator EndSequence()
     {
-        // Build a full-screen overlay canvas on top of everything else
-        GameObject canvasObj = new GameObject("EndingCanvas");
-        Canvas canvas = canvasObj.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 1000;
-        canvasObj.AddComponent<CanvasScaler>().uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        ScreenFader fader = ScreenFader.Instance;
 
-        Image black = CreateFullscreenImage(canvasObj.transform, "Black");
-        black.color = new Color(0f, 0f, 0f, 0f);
-
-        Image end = CreateFullscreenImage(canvasObj.transform, "EndImage");
+        // The end image and prompt sit on the fader's canvas, above the black overlay
+        Image end = ScreenFader.CreateFullscreenImage(fader.OverlayRoot, "EndImage");
         end.sprite = endImage;
         end.preserveAspect = true;
         end.color = new Color(1f, 1f, 1f, 0f);
 
         // Fade to black
-        yield return Fade(black, 0f, 1f, fadeToBlackDuration);
+        yield return fader.FadeOut(fadeToBlackDuration, Color.black);
 
         yield return new WaitForSecondsRealtime(holdBlackDuration);
 
         // Fade in the end image
         if (endImage != null)
-            yield return Fade(end, 0f, 1f, fadeInImageDuration);
+            yield return ScreenFader.FadeGraphic(end, 0f, 1f, fadeInImageDuration);
         else
             Debug.LogWarning("WinZone: no endImage assigned.");
 
@@ -81,8 +74,8 @@ public class WinZone : MonoBehaviour
         }
 
         // Prompt the player, then wait for any key or click to go back to the main menu
-        TextMeshProUGUI prompt = CreatePrompt(canvasObj.transform);
-        yield return Fade(prompt, 0f, 1f, 1f);
+        TextMeshProUGUI prompt = CreatePrompt(fader.OverlayRoot);
+        yield return ScreenFader.FadeGraphic(prompt, 0f, 1f, 1f);
 
         while (!AnyInputPressed())
         {
@@ -118,32 +111,4 @@ public class WinZone : MonoBehaviour
         return text;
     }
 
-    private Image CreateFullscreenImage(Transform parent, string name)
-    {
-        GameObject obj = new GameObject(name);
-        obj.transform.SetParent(parent, false);
-        RectTransform rt = obj.AddComponent<RectTransform>();
-        rt.anchorMin = Vector2.zero;
-        rt.anchorMax = Vector2.one;
-        rt.offsetMin = Vector2.zero;
-        rt.offsetMax = Vector2.zero;
-        Image img = obj.AddComponent<Image>();
-        img.raycastTarget = true; // blocks clicks on UI underneath
-        return img;
-    }
-
-    private IEnumerator Fade(Graphic img, float from, float to, float duration)
-    {
-        Color c = img.color;
-        float t = 0f;
-        while (t < duration)
-        {
-            t += Time.unscaledDeltaTime;
-            c.a = Mathf.Lerp(from, to, t / duration);
-            img.color = c;
-            yield return null;
-        }
-        c.a = to;
-        img.color = c;
-    }
 }
