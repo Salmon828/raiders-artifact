@@ -13,7 +13,9 @@ public class Potion : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (isQuitting && Application.isPlaying)
+        // Skip explosion effects on app quit or scene unload (e.g. quitting to main menu),
+        // since instantiating objects during teardown leaves uncleaned clones in the closing scene.
+        if (isQuitting || !Application.isPlaying || !gameObject.scene.isLoaded)
         {
             return;
         }
@@ -75,6 +77,11 @@ public class Potion : MonoBehaviour
 
     public void ExplodeEffect()
     {
+        if (particleEffect == null)
+        {
+            return;
+        }
+
         // Spawn the particles at the current position
         GameObject effect = Instantiate(particleEffect, transform.position, Quaternion.identity);
 
