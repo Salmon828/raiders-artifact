@@ -18,6 +18,7 @@ public class WinZone : MonoBehaviour
 
     [Header("Ending Sequence")]
     public Sprite endImage;               // image shown after the fade to black
+    public Sprite endImageWithVase;       // shown instead if the player brings the vase in
     public float fadeToBlackDuration = 2f;
     public float holdBlackDuration = 1f;
     public float fadeInImageDuration = 2f;
@@ -36,23 +37,39 @@ public class WinZone : MonoBehaviour
         _triggered = true;
         IsEnding = true;
 
-        if (other.CompareTag("canPickUp") && other.GetComponent<BreakableVase>() != null) {
-            Debug.Log("You win! With vase");
-        } else {
-            Debug.Log("You win!");
+        bool withVase = IsVase(other.gameObject) || PlayerHoldingVase();
+        Debug.Log(withVase ? "You win! With vase" : "You win!");
+
+        Sprite image = endImage;
+        if (withVase)
+        {
+            if (endImageWithVase != null) image = endImageWithVase;
+            else Debug.LogWarning("WinZone: no endImageWithVase assigned, using endImage.");
         }
 
         if (winText != null) winText.SetActive(true);
-        StartCoroutine(EndSequence());
+        StartCoroutine(EndSequence(image));
     }
 
-    private IEnumerator EndSequence()
+    private static bool IsVase(GameObject obj)
+    {
+        return obj != null && obj.CompareTag("canPickUp") && obj.GetComponent<BreakableVase>() != null;
+    }
+
+    // The player's collider usually enters before the held vase does, so check what they're carrying
+    private static bool PlayerHoldingVase()
+    {
+        PickUpScript pickUp = FindAnyObjectByType<PickUpScript>();
+        return pickUp != null && IsVase(pickUp.GetHeldObject());
+    }
+
+    private IEnumerator EndSequence(Sprite image)
     {
         ScreenFader fader = ScreenFader.Instance;
 
         // The end image and prompt sit on the fader's canvas, above the black overlay
         Image end = ScreenFader.CreateFullscreenImage(fader.OverlayRoot, "EndImage");
-        end.sprite = endImage;
+        end.sprite = image;
         end.preserveAspect = true;
         end.color = new Color(1f, 1f, 1f, 0f);
 
@@ -62,7 +79,7 @@ public class WinZone : MonoBehaviour
         yield return new WaitForSecondsRealtime(holdBlackDuration);
 
         // Fade in the end image
-        if (endImage != null)
+        if (image != null)
             yield return ScreenFader.FadeGraphic(end, 0f, 1f, fadeInImageDuration);
         else
             Debug.LogWarning("WinZone: no endImage assigned.");

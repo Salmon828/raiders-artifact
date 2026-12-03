@@ -1,4 +1,5 @@
 ﻿using System;
+using Cinemachine;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
@@ -46,14 +47,28 @@ public class CrystalOrbGesture : MonoBehaviour
     [Tooltip("Show a small dot at the virtual pointer so the player can see what they are circling.")]
     public bool showPointerDot = true;
 
-    [Tooltip("Optional UI Image to use as the dot, for your own art. Leave empty for a plain built-in one. Assumes a Screen Space - Overlay canvas.")]
-    public RectTransform pointerDotImage;
+    [Tooltip("Optional sprite to use as the dot, for your own art. Leave empty for a plain built-in one.")]
+    public Sprite pointerDotSprite;
 
-    [Tooltip("Size of the built-in dot, in pixels. Ignored when Pointer Dot Image is set.")]
+    [Tooltip("Size of the dot, in pixels. A sprite is fitted inside this size, keeping its aspect ratio.")]
     public float pointerDotSize = 14f;
 
-    [Tooltip("Colour of the built-in dot. Ignored when Pointer Dot Image is set.")]
+    [Tooltip("Tint for the dot. Set to white to show a sprite in its original colours.")]
     public Color pointerDotColor = new Color(1f, 0.95f, 0.78f, 0.9f);
+
+    [Header("Radius Ring")]
+    [Tooltip("Show a faint ring at the pointer radius so the player can see the circle to trace.")]
+    public bool showRadiusRing = true;
+
+    [Tooltip("Colour of the ring. Keep the alpha low so it stays faint.")]
+    public Color radiusRingColor = new Color(1f, 0.95f, 0.78f, 0.15f);
+
+    [Tooltip("Thickness of the ring line, in pixels.")]
+    public float radiusRingThickness = 2f;
+
+    [Header("Crosshair")]
+    [Tooltip("Hidden once the camera has fully moved into the close-up view, shown again when it ends.")]
+    public GameObject crosshair;
 
     [Header("Debug")]
     [Tooltip("Draws the radius ring, the dead zone and the sweep total on screen.")]
@@ -67,6 +82,9 @@ public class CrystalOrbGesture : MonoBehaviour
     public event Action<int, char> LetterChanged;
 
     private bool _active;       // between BeginGesture and EndGesture
+    private bool _closeViewReady; // true once the blend into the close cam has finished
+
+    private CinemachineVirtualCameraBase _closeVcam; // the orb's close cam, if it has one
 
     private Vector2 _pointer;   // offset from screen centre, in pixels
     private float _lastAngle;   // degrees, from the previous frame
@@ -74,6 +92,9 @@ public class CrystalOrbGesture : MonoBehaviour
     private float _accumulated; // running sweep total, spent one digit at a time
 
     private Texture2D _dotTexture;
+    private Texture2D _ringTexture;
+    private float _ringTextureRadius;    // settings the ring texture was built with,
+    private float _ringTextureThickness; // so it can be rebuilt if they change
 
     // --- Public API -------------------------------------------------------------
 
@@ -86,6 +107,10 @@ public class CrystalOrbGesture : MonoBehaviour
 
         ResetGesture();
         _active = true;
+        _closeViewReady = false;
+        _closeVcam = (orb != null && orb.closeCam != null)
+            ? orb.closeCam.GetComponentInChildren<CinemachineVirtualCameraBase>(true)
+            : null;
         ApplyCursorState();
         SetPlayerControlEnabled(false);
     }
@@ -98,6 +123,9 @@ public class CrystalOrbGesture : MonoBehaviour
             puzzleUI.SaveLetter();
 
         _active = false;
+        _closeViewReady = false;
+        _closeVcam = null;
+        SetCrosshairVisible(true);
         ApplyCursorState();
         SetPlayerControlEnabled(true);
     }
@@ -267,38 +295,64 @@ public class CrystalOrbGesture : MonoBehaviour
 
     private bool ShouldShowPointerDot()
     {
-        return showPointerDot && _active;
+        return showPointerDot && _active && _closeViewReady;
     }
 
-    // Driven from LateUpdate so the dot lands on the pointer position this frame
-    // rather than trailing it by one.
+    // --- Close-up transition ----------------------------------------------------
+
+    // LateUpdate so this sees the Cinemachine brain's state for the current frame.
     private void LateUpdate()
     {
-        if (pointerDotImage == null) return;
+        if (!_active || _closeViewReady) return;
+        if (!IsCloseViewReady()) return;
 
-        bool visible = ShouldShowPointerDot();
+        _closeViewReady = true;
+        SetCrosshairVisible(false);
 
-        if (pointerDotImage.gameObject.activeSelf != visible)
-            pointerDotImage.gameObject.SetActive(visible);
+        // Start the pointer from the centre now that it is visible, rather than
+        // wherever the mouse happened to drift during the camera move.
+        ResetGesture();
+    }
 
-        if (visible)
-            pointerDotImage.position = GetPointerScreenPosition();
+    // True once the camera has finished blending into the orb's close cam. Falls back
+    // to true straight away when there is no Cinemachine brain or close cam to wait on.
+    private bool IsCloseViewReady()
+    {
+        Camera cam = Camera.main;
+        CinemachineBrain brain = cam != null ? cam.GetComponent<CinemachineBrain>() : null;
+        if (brain == null) return true;
+
+        if (brain.IsBlending) return false;
+
+        if (_closeVcam != null)
+            return ReferenceEquals(brain.ActiveVirtualCamera, _closeVcam);
+
+        return true;
+    }
+
+    private void SetCrosshairVisible(bool visible)
+    {
+        if (crosshair != null)
+            crosshair.SetActive(visible);
     }
 
     // --- Drawing ----------------------------------------------------------------
 
     private void OnGUI()
     {
-        // Only draw the built-in dot when no custom image was supplied.
-        bool drawBuiltInDot = ShouldShowPointerDot() && pointerDotImage == null;
+        bool drawPointerDot = ShouldShowPointerDot();
         bool drawDebug = showDebugView && _active;
+        bool drawRadiusRing = showRadiusRing && _active && _closeViewReady;
 
-        if (!drawBuiltInDot && !drawDebug) return;
+        if (!drawPointerDot && !drawDebug && !drawRadiusRing) return;
 
         EnsureDotTexture();
 
         Color previousColor = GUI.color;
         Vector2 pointer = ToGuiPoint(GetPointerScreenPosition());
+
+        if (drawRadiusRing)
+            DrawRadiusRing(ScreenCentre());
 
         if (drawDebug)
         {
@@ -314,8 +368,13 @@ public class CrystalOrbGesture : MonoBehaviour
                 string.Format("sweep {0:0.#} / {1:0.#} deg", _accumulated, degreesPerLetter));
         }
 
-        if (drawBuiltInDot)
-            DrawDot(pointer, pointerDotSize, pointerDotColor);
+        if (drawPointerDot)
+        {
+            if (pointerDotSprite != null)
+                DrawSprite(pointer, pointerDotSprite, pointerDotSize, pointerDotColor);
+            else
+                DrawDot(pointer, pointerDotSize, pointerDotColor);
+        }
         else if (drawDebug)
             DrawDot(pointer, 10f, Color.yellow);
 
@@ -357,6 +416,56 @@ public class CrystalOrbGesture : MonoBehaviour
         _dotTexture.Apply();
     }
 
+    // Draws the faint player-facing ring as one smooth texture, sized 1:1 with the
+    // screen so the line stays crisp. (DrawRing below is dotted, for the debug view.)
+    private void DrawRadiusRing(Vector2 centre)
+    {
+        EnsureRingTexture();
+        if (_ringTexture == null) return;
+
+        float size = _ringTexture.width;
+        GUI.color = radiusRingColor;
+        GUI.DrawTexture(new Rect(centre.x - size * 0.5f, centre.y - size * 0.5f, size, size), _ringTexture);
+    }
+
+    private void EnsureRingTexture()
+    {
+        float radius = Mathf.Max(1f, pointerRadius);
+        float thickness = Mathf.Max(0.5f, radiusRingThickness);
+
+        if (_ringTexture != null && _ringTextureRadius == radius && _ringTextureThickness == thickness)
+            return;
+
+        if (_ringTexture != null)
+            Destroy(_ringTexture);
+
+        int size = Mathf.CeilToInt((radius + thickness) * 2f) + 2;
+        _ringTexture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        _ringTexture.wrapMode = TextureWrapMode.Clamp;
+
+        Vector2 centre = new Vector2(size * 0.5f, size * 0.5f);
+        float halfThickness = thickness * 0.5f;
+        Color[] pixels = new Color[size * size];
+
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                // Distance from the ring's centre line, with a one-pixel soft edge.
+                float fromLine = Mathf.Abs(Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), centre) - radius);
+                float alpha = Mathf.Clamp01(halfThickness + 0.5f - fromLine);
+
+                pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+            }
+        }
+
+        _ringTexture.SetPixels(pixels);
+        _ringTexture.Apply();
+
+        _ringTextureRadius = radius;
+        _ringTextureThickness = thickness;
+    }
+
     private void DrawRing(Vector2 centre, float radius, int segments, Color color)
     {
         for (int i = 0; i < segments; i++)
@@ -364,6 +473,30 @@ public class CrystalOrbGesture : MonoBehaviour
             float a = (i / (float)segments) * Mathf.PI * 2f;
             DrawDot(centre + new Vector2(Mathf.Cos(a), -Mathf.Sin(a)) * radius, 3f, color);
         }
+    }
+
+    // Draws a sprite centred on position, fitted inside a size x size box. Uses the
+    // sprite's own rect within its texture, so sprites from a sheet or atlas work too.
+    private static void DrawSprite(Vector2 position, Sprite sprite, float size, Color color)
+    {
+        Texture2D texture = sprite.texture;
+        if (texture == null) return;
+
+        Rect texRect = sprite.textureRect;
+        float scale = size / Mathf.Max(texRect.width, texRect.height);
+        float width = texRect.width * scale;
+        float height = texRect.height * scale;
+
+        Rect uv = new Rect(
+            texRect.x / texture.width,
+            texRect.y / texture.height,
+            texRect.width / texture.width,
+            texRect.height / texture.height);
+
+        GUI.color = color;
+        GUI.DrawTextureWithTexCoords(
+            new Rect(position.x - width * 0.5f, position.y - height * 0.5f, width, height),
+            texture, uv);
     }
 
     private void DrawDot(Vector2 position, float size, Color color)
@@ -376,5 +509,8 @@ public class CrystalOrbGesture : MonoBehaviour
     {
         if (_dotTexture != null)
             Destroy(_dotTexture);
+
+        if (_ringTexture != null)
+            Destroy(_ringTexture);
     }
 }

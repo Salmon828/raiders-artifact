@@ -199,6 +199,11 @@ public class PickUpScript : MonoBehaviour
         return heldObj != null;
     }
 
+    public GameObject GetHeldObject()
+    {
+        return heldObj;
+    }
+
     private Vector2 GetMouseDelta()
     {
         if (Mouse.current != null)

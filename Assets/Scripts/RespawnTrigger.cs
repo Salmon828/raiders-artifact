@@ -15,6 +15,9 @@ public class RespawnTrigger : MonoBehaviour
     public float holdDuration = 0.2f;
     public float fadeInDuration = 0.5f;
 
+    [Header("Sound")]
+    public AudioSource respawnSound; // played when the player is moved back to the respawn point
+
     private bool _respawning = false;
 
     private void OnTriggerEnter(Collider other)
@@ -54,6 +57,10 @@ public class RespawnTrigger : MonoBehaviour
         cc.enabled = false;
         player.transform.position = respawnPoint.position;
         cc.enabled = true;
+        if (respawnSound != null)
+        {
+            respawnSound.Play();
+        }
         if (boss != null)
         {
             boss.ResetPosition();

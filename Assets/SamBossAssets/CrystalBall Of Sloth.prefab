@@ -5222,7 +5222,6 @@ MonoBehaviour:
   playerCameraTransform: {fileID: 0}
   interactRange: 4
   orbIndex: 0
-  puzzleUI: {fileID: 0}
   gesture: {fileID: 107579387747173636}
   digitText: {fileID: 4072967180774478117}
   closeCam: {fileID: 1688483011332318846}
@@ -5253,17 +5252,24 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CrystalOrbGesture
   puzzleUI: {fileID: 0}
-  cameraLookScript: {fileID: 0}
   movementScript: {fileID: 0}
+  cameraLookScript: {fileID: 0}
   degreesPerLetter: 60
-  pointerSource: 0
   mouseSensitivity: 1
-  pointerRadius: 150
+  pointerRadius: 250
   deadZoneRadius: 30
   stickDeadZone: 0.5
   invertDirection: 0
   allowKeyboardFallback: 1
   allowScrollFallback: 1
+  showPointerDot: 1
+  pointerDotSprite: {fileID: 21300000, guid: 603035af1769bde469f2d50db2bd5daf, type: 3}
+  pointerDotSize: 60
+  pointerDotColor: {r: 1, g: 0.95, b: 0.78, a: 0.9}
+  showRadiusRing: 1
+  radiusRingColor: {r: 1, g: 0.95, b: 0.78, a: 0.05490196}
+  radiusRingThickness: 2
+  crosshair: {fileID: 0}
   showDebugView: 0
   onLetterChanged:
     m_PersistentCalls:
